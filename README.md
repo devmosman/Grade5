@@ -1,20 +1,23 @@
 # Math Orbit • Grade 5
 
-First-term revision PWA inspired by [Grad1](https://github.com/devmosman/Grad1). No build, server account or external scripts required.
+First-term math revision PWA (Topics 3–6), sister app of [Grad1](https://github.com/devmosman/Grad1). Plain HTML, CSS and JavaScript: no build, account or external scripts.
 
-- [School worksheet](sources/revision.pdf) and [model answers](sources/model-answer.pdf) are included unchanged.
-- 154 questions across 18 lessons, Topics 3–6. Choose all, a topic or one lesson on the home page.
-- Learn includes bilingual explanations and spoken examples. Practice gives hints, worked calculations and feedback. Speech depends on installed voices.
-- Extra practice generates new numbers separately. Games include Memory Match, Math Puzzle, a 60-second race and topic battles. Daily rounds change at midnight in Riyadh.
-- Full exams follow the selected sheet order. Mini exams use up to ten questions. Solutions appear at submission.
-- Completed rounds save stars, recent results and school-question accuracy on the device. Leaving a round early discards it. Bonus questions do not change school mastery.
+- **154 school questions** in 18 lessons. Text, options, order and key match the [worksheet](sources/revision.pdf) and the [model answers](sources/model-answer.pdf).
+- **Learn** – a planet map. Each lesson shows the idea, then a worked example one step at a time with a picture (moving decimal point, area model, number line, sharing bars).
+- **Practice** – rounds of ten, new questions first. After a wrong answer the child reads what probably went wrong and tries again. Only the first try counts.
+- **Games** – Meteor Storm, Decimal Hunter, Box Builder, Math Rocket, Math Racing, Boss Battle, Shopping, Number Detective, Math Puzzle, Memory Match, Quick 10, and a daily challenge.
+- **Exam** – sheet order, move back and change answers, saved after every tap, solutions at the end.
+- **Rewards** – stars, ranks, ships, 3-star planets, badges, day streak, sounds. **Parents page** in Arabic.
+- Progress stays on the device. Works offline after the first visit.
 
 ## Run and test
+```
+python -m http.server 8012      # then open http://localhost:8012/
+node check.cjs                  # content: every sum in every solution, 7,200 generated questions
+python test.py                  # browser: needs playwright and chromium
+```
 
-Run `python -m http.server 8012` at the repository root and open http://localhost:8012/ . Wait for Offline ready before disconnecting. For GitHub Pages serve main from the repository root over HTTPS. Increment CACHE in sw.js on releases and close existing tabs to activate updates.
+## Files
+`data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `sw.js` offline cache
 
-Run `node check.cjs` for content and logic checks with a simulated DOM. For the separate browser suite install Python Playwright and its Chromium browser, start the server, then run `python test.py`. SITE can override the test URL.
-
-## Content
-
-data.js preserves the worksheet text, options, source page and zero-based key. lessons.js provides English lesson notes. math.js supplies Arabic guidance and three steps based on the operands. Estimates use compatible numbers, including 2400 ÷ 60 for 5.2-6 and 80 ÷ 5 for 6.2-7. The school comparison 3.1-6 has one correct option, A.
+Bump `CACHE` in `sw.js` on every release. Keep question ids and the storage keys `g5-progress`, `orbit-log`, `orbit-bonus` and `orbit-state` stable. Publish with GitHub Pages from `main` / root.
