@@ -5,10 +5,12 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 /* saved on this device – the first three keys are the ones of version 2, so nobody loses progress */
 let stats=obj(read('g5-progress',{})),historyLog=read('orbit-log',[]),bonus=+read('orbit-bonus',0)||0
-let S=Object.assign({sound:true,arabic:true,ship:0,streak:0,daily:'',badges:[],best:{}},obj(read('orbit-state',{})))
+const freshState=()=>({sound:true,arabic:true,ship:0,streak:0,daily:'',badges:[],best:{},certs:{},names:['',''],kid:'',flip:true})
+let S=Object.assign(freshState(),obj(read('orbit-state',{})))
 if(!Array.isArray(historyLog))historyLog=[]
 if(!Array.isArray(S.badges))S.badges=[]
-S.best=obj(S.best)
+S.best=obj(S.best);S.certs=obj(S.certs)
+if(!Array.isArray(S.names))S.names=['','']
 let filter='all',mode='',list=[],results=[],turn=0,locked=false,streak=0,tries=0,timer,installEvent
 const units=['Whole number multiplication','Decimal multiplication','Whole number division','Decimal division']
 const unitsAr=['ضرب الأعداد الصحيحة','ضرب الأعداد العشرية','قسمة الأعداد الصحيحة','قسمة الأعداد العشرية']
@@ -26,7 +28,9 @@ const badges=[
  ['planet','🪐','First 3-star planet','أول كوكب كامل',()=>lessons.some(l=>planetStars(l)===3)],
  ...units.map((u,i)=>['topic'+(i+3),['✖️','🎯','➗','🧪'][i],'Topic '+(i+3)+' complete','إتقان الوحدة',()=>lessons.filter(l=>l.startsWith(i+3)).every(l=>planetStars(l)===3)]),
  ['meteor','☄️','Meteor hero · 12 hits','بطل الشهب',()=>(S.best.meteor||0)>=12],
- ['exam','🎓','Exam 80%+','اختبار بدرجة ٨٠٪',()=>(S.best.exam||0)>=80]
+ ['exam','🎓','Exam 80%+','اختبار بدرجة ٨٠٪',()=>(S.best.exam||0)>=80],
+ ['memory','🧠','Strong memory · 10 kept','ذاكرة قوية: ١٠ أسئلة',()=>(S.best.kept||0)>=10],
+ ['duel','⚔️','First duel','أول تحدٍّ',()=>(S.best.duels||0)>=1]
 ]
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
@@ -67,12 +71,12 @@ let lastStars=0
 function award(){
  for(const [id,icon,en,a,test] of badges)if(!S.badges.includes(id)&&test()){S.badges.push(id);toast(`<b>${icon} New badge!</b> ${en}<br><span dir="rtl">وسام جديد: ${a}</span>`);sfx.win()}
  const now=stars();for(const [icon,n] of ships)if(n>lastStars&&n<=now)toast(`<b>${icon} New ship unlocked!</b><br><span dir="rtl">مركبة جديدة في صفحة الجوائز</span>`)
- lastStars=now;save();const el=$('#stars');if(el)el.textContent='★ '+now
+ checkCerts();lastStars=now;save();const el=$('#stars');if(el)el.textContent='★ '+now
 }
 const addStars=n=>{bonus+=n;award()}
 
 /* ---------- screens and the Back button ---------- */
-const SCREENS={home,map,lesson,arcade,rewards,examMenu,boss,report,sources}
+const SCREENS={duelMenu,certificate,worksheet,home,map,lesson,arcade,rewards,examMenu,boss,report,sources}
 let place={name:'home'}
 function page(name,arg,html){
  if(place.name!==name||place.arg!==arg){place={name,arg};try{history.pushState(place,'')}catch{}}
@@ -82,7 +86,7 @@ function render(html,nav=true){
  clearInterval(timer);stopMeteors();$$('.confetti').forEach(x=>x.remove());window.speechSynthesis?.cancel()
  $('#stars').textContent='★ '+stars()
  document.body.classList.toggle('playing',!nav)
- $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===({lesson:'map',boss:'arcade',sources:'home',report:'rewards'}[place.name]||place.name)))
+ $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===({lesson:'map',boss:'arcade',duelMenu:'arcade',certificate:'rewards',worksheet:'rewards',sources:'home',report:'rewards'}[place.name]||place.name)))
  app.innerHTML=html;scrollTo(0,0)
 }
 window.addEventListener('popstate',e=>{
@@ -96,7 +100,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEven
 /* ---------- home ---------- */
 function home(){
  filter='all'
- const n=BANK.filter(correct).length,miss=mistakes(BANK).length,exam=read('orbit-exam',null),[lo,en,a]=rank(),nextRank=ranks.find(r=>r[0]>stars())
+ const n=BANK.filter(correct).length,due=dueList().length,miss=mistakes(BANK).filter(q=>!isDue(q)).length,exam=read('orbit-exam',null),[lo,en,a]=rank(),nextRank=ranks.find(r=>r[0]>stars())
  const next=lessons.find(l=>planetStars(l)<3)||lessons[0],i=lessons.indexOf(next),doneToday=S.daily===today()
  page('home',undefined,`<section class="hero"><div><small>${en.toUpperCase()}</small>
  <h1>${n?'Welcome back!':'Ready for launch?'}</h1>${arab(n?'أكمل مغامرتك واجمع النجوم':'اختر كوكبًا وابدأ مغامرتك')}
@@ -105,6 +109,7 @@ function home(){
  ${exam?btn('📝 Continue my exam <small>متابعة الاختبار</small>','resumeExam()','wide warn'):''}
  ${btn(`<em>${planets[i%6]}</em><span><b>Next: ${next}</b><small dir="rtl">${lessonsAr[i]}</small></span>`,`lesson('${next.slice(0,3)}')`,'wide next')}
  ${btn(`<em>☀️</em><span><b>Daily challenge ${doneToday?'✓':'· +5 ★'}</b><small dir="rtl">${doneToday?'أحسنت! عد غدًا لتحدٍّ جديد':'٥ أسئلة كل يوم'}${S.streak?' · 🔥 '+S.streak:''}</small></span>`,"start('Daily challenge')",'wide next')}
+ ${due?btn(`<em>🧠</em><span><b>Review time · ${due} question${due>1?'s':''}</b><small dir="rtl">حان وقت مراجعة أسئلة سابقة حتى لا تُنسى</small></span>`,"start('Review')",'wide next review'):''}
  ${miss?btn(`<em>💡</em><span><b>Fix my ${miss} mistake${miss>1?'s':''}</b><small dir="rtl">راجع أخطاءك واسترجع النجوم</small></span>`,"start('Mistakes')",'wide next'):''}
  <section class="card"><b>${n} / 154 school questions</b>${meter(n,154)}<div class="row">${btn('✏️ Mixed practice',"start('Practice')")}${btn('🧪 New questions',"start('Extra practice')")}</div></section>
  <section class="card settings"><div class="row">${btn((S.sound?'🔔':'🔕')+' Sounds',"toggle('sound')",S.sound?'on':'')}${btn('ع Arabic help',"toggle('arabic')",S.arabic?'on':'')}</div>
@@ -183,7 +188,7 @@ function extra(l,shop=false){
 const isExam=()=>mode==='Exam'||mode==='Mini exam'
 const current=()=>list[turn]
 const score=()=>results.filter(r=>r?.ok).length
-const secondChance=()=>['Practice','Extra practice','Mistakes','Retry','Daily challenge'].includes(mode)
+const secondChance=()=>['Practice','Extra practice','Mistakes','Review','Retry','Daily challenge'].includes(mode)
 let deadline,left,startCombo=0
 /* not answered yet first, then the wrong ones, then the rest: ten at a time */
 const nextTen=qs=>{const f=t=>shuffle(qs.filter(t));return [...f(q=>!stats[q.id]),...f(q=>stats[q.id]?.last===false),...f(correct)].slice(0,10)}
@@ -193,7 +198,8 @@ function start(m,unit){
  let qs=pool()
  list=nextTen(qs)
  if(m==='Exam')list=qs
- if(m==='Mistakes')list=shuffle(mistakes(qs)).slice(0,10)
+ if(m==='Mistakes'){const m=mistakes(qs),later=m.filter(q=>!isDue(q));list=shuffle(later.length?later:m).slice(0,10)}
+ if(m==='Review')list=shuffle(dueList()).slice(0,10)
  if(m==='Quick 10')list=shuffle(qs).slice(0,10)
  if(m==='Mini exam'){const by=shuffle(lessons.filter(l=>qs.some(q=>q.lesson===l)));list=[];while(list.length<Math.min(10,qs.length))for(const l of by){const q=shuffle(qs.filter(q=>q.lesson===l&&!list.includes(q)))[0];if(q&&list.length<10)list.push(q)}list.sort((a,b)=>BANK.indexOf(a)-BANK.indexOf(b))}
  if(m==='Daily challenge'){let seed=+today().replaceAll('-','');list=BANK.map(q=>[q,seed=(seed*16807)%2147483647]).sort((a,b)=>a[1]-b[1]).slice(0,5).map(x=>x[0])}
@@ -249,7 +255,7 @@ function pick(el,j){
 /* school questions keep their own result; everything else only earns stars */
 function record(q,ok){
  if(!q.id||mode==='Math Puzzle'){if(ok)bonus++;return}
- let s=stats[q.id]??={correct:0,wrong:0};s[ok?'correct':'wrong']++;s.last=ok
+ let s=stats[q.id]??={correct:0,wrong:0};s[ok?'correct':'wrong']++;s.last=ok;schedule(s,ok)
 }
 function answer(j){
  if(locked)return
@@ -318,7 +324,7 @@ function finish(){
  if(mode==='Daily challenge'&&S.daily!==today()){S.streak=S.daily===today(-1)?S.streak+1:1;S.daily=today();bonus+=5;extraLine=`<p class="pill">🔥 ${S.streak} day${S.streak>1?'s':''} in a row · +5 ★</p>`}
  const won=mode==='Math Rocket'?n>=5:race?n>=8:mode==='Boss Battle'?left>0&&n>=list.length*.7:n/total>=.8
  done(n,total,won,extraLine+(mode==='Boss Battle'&&won?'<div class="launch">💥</div>':'')+(filter!=='all'&&filter.length===3&&mode==='Practice'?`<p class="st big">${'★'.repeat(planetStars(list[0].lesson))}<i>${'★'.repeat(3-planetStars(list[0].lesson))}</i></p>`:''),
- `${results.some(r=>!r.ok)&&!race?btn('🔁 Try the missed ones','retry()','primary'):''}${mode==='Practice'||mode==='Extra practice'?btn('➡️ Next round',`start('${mode}')`,'primary'):''}`,
+ `${results.some(r=>!r.ok)&&!race?btn('🔁 Try the missed ones','retry()','primary'):''}${mode==='Practice'||mode==='Extra practice'||(mode==='Review'&&dueList().length)?btn('➡️ Next round',`start('${mode}')`,'primary'):''}`,
  race?'':`<h3>Look back · راجع إجاباتك</h3>`+results.map(r=>`<details class="card"><summary>${r.ok?'✅':r.skipped?'⬜':'💡'} ${clean(r.q.q)}</summary>${r.ok?'':r.j>=0&&mode!=='Math Puzzle'?`<div class="tip"><p>Your answer: ${r.q.options[r.j]}</p><p>${why(r.q,r.j)[0]}</p>${arab(why(r.q,r.j)[1])}</div>`:''}<p>Answer: <strong>${r.q.options[r.q.answer]}</strong></p>${steps(r.q)}</details>`).join(''))
 }
 function done(n,total,won,line='',buttons='',review=''){
@@ -332,7 +338,7 @@ function done(n,total,won,line='',buttons='',review=''){
 
 /* ---------- games ---------- */
 const games=[['☄️','Meteor Storm','أصب الشهاب قبل أن يهبط','meteors()',()=>S.best.meteor?'Best '+S.best.meteor:''],['🎯','Decimal Hunter','حرّك الفاصلة إلى مكانها','hunter()',()=>S.best.hunter?`Best ${S.best.hunter}/6`:''],['🧱','Box Builder','ابنِ مربّع الضرب','builder()',()=>S.best.builder?`Best ${S.best.builder}/12`:''],
- ['🚀','Math Rocket','املأ الوقود وانطلق'],['🏎️','Math Racing','سابق الزمن في دقيقة',,()=>S.best.race?'Best '+S.best.race:''],['👾','Boss Battle','اهزم وحش الوحدة','boss()'],['🛒','Shopping Challenge','احسب فاتورة الشراء'],['🔎','Number Detective','اكتشف الخطأ وصحّحه'],['🧩','Math Puzzle','رتّب خطوات الحل'],['🧠','Memory Match','طابق العملية بالناتج','memory()',()=>S.best.memory?`Best ${S.best.memory} moves`:''],['⚡','Quick 10','١٠ أسئلة سريعة']]
+ ['⚔️','Duel','لاعبان على هاتف واحد','duelMenu()'],['🚀','Math Rocket','املأ الوقود وانطلق'],['🏎️','Math Racing','سابق الزمن في دقيقة',,()=>S.best.race?'Best '+S.best.race:''],['👾','Boss Battle','اهزم وحش الوحدة','boss()'],['🛒','Shopping Challenge','احسب فاتورة الشراء'],['🔎','Number Detective','اكتشف الخطأ وصحّحه'],['🧩','Math Puzzle','رتّب خطوات الحل'],['🧠','Memory Match','طابق العملية بالناتج','memory()',()=>S.best.memory?`Best ${S.best.memory} moves`:''],['⚡','Quick 10','١٠ أسئلة سريعة']]
 function arcade(){
  filter='all'
  page('arcade',undefined,`<h2>Game zone · الألعاب</h2><div class="grid">${games.map(([i,g,a,f,best])=>btn(`<em>${i}</em>${g}<small dir="rtl">${a}</small><small>${best?best():''}</small>`,f||`start('${g}')`,'tile')).join('')}</div>`)
@@ -439,26 +445,28 @@ function rewards(){
  page('rewards',undefined,`<h2>My rewards · جوائزي</h2><section class="card center"><div class="launch">${ships[S.ship][0]}</div><h3>${rank()[1]} · ${rank()[2]}</h3><p class="answer">★ ${stars()}</p></section>
  <section class="card"><h3>Hangar · اختر مركبتك</h3><div class="hangar">${ships.map(([i,n],k)=>stars()>=n?btn(i,`S.ship=${k};save();sfx.jump();rewards()`,k===S.ship?'on':''):`<button disabled class="locked">${i}<small>${n} ★</small></button>`).join('')}</div></section>
  <section class="card"><h3>Badges · الأوسمة ${S.badges.length} / ${badges.length}</h3><div class="badges">${badges.map(([id,i,en,a])=>`<div class="${S.badges.includes(id)?'':'locked'}"><em>${i}</em><b>${en}</b><small dir="rtl">${a}</small></div>`).join('')}</div></section>
+ ${certCards()}
  ${btn('👨‍👩‍👦 Parents page · صفحة ولي الأمر','report()','wide')}`)
 }
 function report(){
  let most=BANK.filter(q=>stats[q.id]?.wrong).sort((a,b)=>stats[b.id].wrong-stats[a.id].wrong).slice(0,6)
  let tries=Object.values(stats).reduce((n,s)=>[n[0]+(s.correct||0),n[1]+(s.wrong||0)],[0,0]),weak=lessons.map(l=>[l,mistakes(BANK.filter(q=>q.lesson===l)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3)
  page('report',undefined,`<div dir="rtl"><h2>صفحة ولي الأمر</h2><section class="card"><p>أتقن <b>${BANK.filter(correct).length}</b> من <b>154</b> سؤالًا${tries[0]+tries[1]?` · الدقة من أول محاولة <b>${Math.round(tries[0]/(tries[0]+tries[1])*100)}٪</b>`:''} · سلسلة الأيام <b>${S.streak}</b></p>
- ${weak.length?`<h3>يحتاج مراجعة</h3>${weak.map(([l,n])=>btn(`<bdi>${l}</bdi> <small>${n} خطأ · افتح الدرس</small>`,`lesson('${l.slice(0,3)}')`,'wide')).join('')}`:'<p>لا توجد دروس ضعيفة حتى الآن.</p>'}</section></div>
+ ${weak.length?`<h3>يحتاج مراجعة</h3>${weak.map(([l,n])=>btn(`<bdi>${l}</bdi> <small>${n} خطأ · افتح الدرس</small>`,`lesson('${l.slice(0,3)}')`,'wide')).join('')}`:'<p>لا توجد دروس ضعيفة حتى الآن.</p>'}
+ <p>🧠 المراجعة المتباعدة: <b>${dueList().length}</b> اليوم · <b>${waiting()}</b> لاحقًا · ثبت في الذاكرة <b>${S.best.kept||0}</b></p>${btn('🖨️ ورقة تدريب للطباعة','worksheet()','wide primary')}</section></div>
  <section class="card"><h3 dir="rtl">الإتقان حسب الدرس</h3>${lessons.map(l=>{let a=BANK.filter(q=>q.lesson===l),n=a.filter(correct).length;return `<p class="prow"><span>${l}</span><b>${n}/${a.length}</b></p>${meter(n,a.length)}`}).join('')}</section>
  <section class="card"><h3 dir="rtl">أكثر الأسئلة خطأً</h3>${most.map(q=>`<details><summary>${stats[q.id].wrong}× · ${q.id} · ${clean(q.q)}</summary>${steps(q)}</details>`).join('')||'—'}</section>
  <section class="card"><h3 dir="rtl">آخر الجولات</h3>${historyLog.map(x=>`<p>${String(x).replace(/</g,'&lt;')}</p>`).join('')||'—'}</section>
  <div id="reset">${btn('🗑️ Reset progress · حذف التقدم','askReset()','ghost wide')}</div>`)
 }
 function askReset(){$('#reset').innerHTML=`<div class="tip"><b dir="rtl">سيُحذف كل التقدم والنجوم نهائيًا.</b><div class="row">${btn('Cancel · إلغاء','report()')}${btn('Delete · حذف','reset()','bad')}</div></div>`}
-function reset(){for(const k of['g5-progress','orbit-log','orbit-bonus','orbit-state','orbit-exam'])localStorage.removeItem(k);stats={};historyLog=[];bonus=0;lastStars=0;S={sound:true,arabic:true,ship:0,streak:0,daily:'',badges:[],best:{}};home()}
+function reset(){for(const k of['g5-progress','orbit-log','orbit-bonus','orbit-state','orbit-exam'])localStorage.removeItem(k);stats={};historyLog=[];bonus=0;lastStars=0;S=freshState();home()}
 
 let offlineText='Preparing offline mode'
-lastStars=stars()
+oldMistakes();lastStars=stars()
 if(!ships[S.ship]||stars()<ships[S.ship][1])S.ship=0
 try{history.replaceState(place,'')}catch{}
-home()
+checkCerts();save();home()
 if('serviceWorker' in navigator){
  const say=t=>{offlineText=t;if($('#offline'))$('#offline').textContent=t},had=!!navigator.serviceWorker.controller
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('✓ Offline ready')).catch(()=>say('Online only'))

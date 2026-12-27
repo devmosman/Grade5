@@ -8,6 +8,10 @@ First-term math revision PWA (Topics 3–6), sister app of [Grad1](https://githu
 - **Games** – Meteor Storm, Decimal Hunter, Box Builder, Math Rocket, Math Racing, Boss Battle, Shopping, Number Detective, Math Puzzle, Memory Match, Quick 10, and a daily challenge.
 - **Exam** – sheet order, move back and change answers, saved after every tap, solutions at the end.
 - **Rewards** – stars, ranks, ships, 3-star planets, badges, day streak, sounds. **Parents page** in Arabic.
+- **Spaced review** – a missed question returns after 1 day and again after 3 more days, then counts as remembered.
+- **Duel** – two players on one phone, face to face or side by side; the first to 5 wins.
+- **Certificates** – one per topic and one for the term, with the child's name (saved on the device only), as a picture or on paper.
+- **Worksheets** – from the Parents page: 12, 20 or 30 new questions by lesson or by weak spots, with an answer page.
 - Progress stays on the device. Works offline after the first visit.
 
 ## Run and test
@@ -18,6 +22,6 @@ python test.py                  # browser: needs playwright and chromium
 ```
 
 ## Files
-`data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `sw.js` offline cache
+`data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `extras.js` review, duel, certificates, worksheets · `sw.js` offline cache
 
 Bump `CACHE` in `sw.js` on every release. Keep question ids and the storage keys `g5-progress`, `orbit-log`, `orbit-bonus` and `orbit-state` stable. Publish with GitHub Pages from `main` / root.
