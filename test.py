@@ -30,7 +30,10 @@ with sync_playwright() as p:
  page.reload();page.get_by_role('button',name='Continue my exam').click();assert ev('turn')==1 and ev('results.filter(Boolean).length')==2
  ev("()=>{for(let i=turn;i<154;i++){answer(current().answer);if(document.querySelector('article,.good,.bad'))throw Error('leak');move(1)}}")
  assert '154 / 154' in page.inner_text('h1') and ev('S.best.exam')==100 and ev('BANK.filter(correct).length')==154
- ev("start('Mini exam')");assert ev('list.length')==10;ev('turn=9;show();move(1)');assert page.locator('#sure').count()==1;ev('move(1)');assert '0 / 10' in page.inner_text('h1')
+ ev("start('Mini exam')");assert ev('list.length')==10;ev('turn=9;show();move(1);move(1);move(1)');assert page.locator('#sure').count()==1 and ev("read('orbit-exam',null)");page.get_by_role('button',name='Finish anyway').click();assert '0 / 10' in page.inner_text('h1')
+ # a new exam never replaces a saved one silently
+ ev("start('Exam');answer(current().answer);home();start('Mini exam')");assert page.locator('#draft .tip').count()==1;page.locator('#draft button').nth(2).click();assert ev("read('orbit-exam').ids.length")==154
+ ev("start('Exam')");page.locator('#draft button').nth(0).click();assert ev('results[0].ok');ev("start('Mini exam',0,true)");assert ev('list.length')==10;ev('finish()')
  # question games
  for m in ['Quick 10','Daily challenge','Math Rocket','Shopping Challenge','Number Detective','Extra practice','Boss Battle']:
   ev(f"filter='all';start('{m}',4)");n=ev('list.length');fits(m);ev("()=>{const n=list.length;for(let i=0;i<n;i++){answer(current().answer);next()}}");assert f'{n} / {n}' in page.inner_text('h1'),m

@@ -1,18 +1,5 @@
 'use strict'
 /* Version 4: spaced review, two-player duel, certificates and printable worksheets. Loaded before app.js; uses its helpers. */
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-
-/* ---------- spaced review: a missed question returns after 1 day, then after 3 more days ---------- */
-const isDue=q=>{const s=stats[q.id];return !!s?.box&&s.due<=today()}
-const dueList=()=>BANK.filter(isDue)
-function schedule(s,ok){
- if(!ok){s.box=1;s.due=today(1);return}
- if(!s.box||s.due>today())return                          // right on the same day does not count as remembered yet
- if(s.box===1){s.box=2;s.due=today(3)}
- else{delete s.box;delete s.due;S.best.kept=(S.best.kept||0)+1}
-}
-const waiting=()=>BANK.filter(q=>stats[q.id]?.box&&!isDue(q)).length
-function oldMistakes(){for(const s of Object.values(stats))if(s&&s.last===false&&!s.box){s.box=1;s.due=today()}}
 
 /* ---------- duel: one phone, two players, same question ---------- */
 const duelSkills={all:['3.1','3.6','4.1','4.8','5.1','6.1','6.5'],3:['3.1','3.3','3.6'],4:['4.1','4.2','4.8'],5:['5.1','5.2'],6:['6.1','6.2','6.5']}

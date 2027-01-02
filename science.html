@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#182052"><meta name="description" content="Grade 5 science: interactive lessons, six simulators and the school practice sheet.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="style.css">
+<title>Science Orbit • Grade 5</title></head><body>
+<header><button onclick="home()" class="brand"><img src="192.png" width="40" height="40" alt="">Science Orbit</button><span>GRADE 5</span><b id="stars" onclick="rewards()"></b></header>
+<main id="app"><noscript>Please turn on JavaScript.</noscript></main>
+<div id="toasts" aria-live="polite"></div>
+<nav aria-label="Main"><button data-s="home" onclick="home()"><i>🏠</i>Home</button><button data-s="learn" onclick="learn()"><i>🪐</i>Learn</button><button data-s="labs" onclick="labs()"><i>🧪</i>Lab</button><button data-s="examMenu" onclick="examMenu()"><i>📝</i>Exam</button><button data-s="rewards" onclick="rewards()"><i>🏅</i>Rewards</button></nav>
+<script src="core.js"></script><script src="sci-data.js"></script><script src="sci-lessons.js"></script><script src="sci-labs.js"></script><script src="sci-app.js"></script></body></html>

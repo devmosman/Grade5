@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const ctx=vm.createContext({document:{querySelector:()=>({})},assert,console})
 for(const f of['data','lessons','math'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),ctx)
-const app=fs.readFileSync('app.js','utf8'),cut=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b))
+const app=fs.readFileSync('core.js','utf8')+fs.readFileSync('app.js','utf8'),cut=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b))
 vm.runInContext(cut('const shuffle=','const btn=')+cut('const things=','/* ---------- question rounds'),ctx)
 vm.runInContext(`
 assert.equal(BANK.length,154);assert.equal(new Set(BANK.map(q=>q.id)).size,154);assert.equal(lessons.length,18)

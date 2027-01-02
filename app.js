@@ -1,16 +1,7 @@
 'use strict'
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
-const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
-const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
-const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 /* saved on this device – the first three keys are the ones of version 2, so nobody loses progress */
 let stats=obj(read('g5-progress',{})),historyLog=read('orbit-log',[]),bonus=+read('orbit-bonus',0)||0
-const freshState=()=>({sound:true,arabic:true,ship:0,streak:0,daily:'',badges:[],best:{},certs:{},names:['',''],kid:'',flip:true})
-let S=Object.assign(freshState(),obj(read('orbit-state',{})))
 if(!Array.isArray(historyLog))historyLog=[]
-if(!Array.isArray(S.badges))S.badges=[]
-S.best=obj(S.best);S.certs=obj(S.certs)
-if(!Array.isArray(S.names))S.names=['','']
 let filter='all',mode='',list=[],results=[],turn=0,locked=false,streak=0,tries=0,timer,installEvent
 const units=['Whole number multiplication','Decimal multiplication','Whole number division','Decimal division']
 const unitsAr=['ضرب الأعداد الصحيحة','ضرب الأعداد العشرية','قسمة الأعداد الصحيحة','قسمة الأعداد العشرية']
@@ -32,39 +23,11 @@ const badges=[
  ['memory','🧠','Strong memory · 10 kept','ذاكرة قوية: ١٠ أسئلة',()=>(S.best.kept||0)>=10],
  ['duel','⚔️','First duel','أول تحدٍّ',()=>(S.best.duels||0)>=1]
 ]
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
-const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`
-const arab=(t,tag='p')=>S.arabic?`<${tag} dir="rtl" class="ar">${t}</${tag}>`:''
 const correct=q=>stats[q.id]?.last
 const mistakes=qs=>qs.filter(q=>stats[q.id]?.last===false)
 const pool=()=>BANK.filter(q=>filter==='all'||q.lesson.startsWith(filter))
 const stars=()=>bonus+Object.values(stats).reduce((n,s)=>n+(s.correct||0),0)
-const meter=(n,m)=>`<div class="bar"><i style="width:${m?n/m*100:0}%"></i></div>`
 const planetStars=l=>{const a=BANK.filter(q=>q.lesson===l),n=a.filter(correct).length/a.length;return n===1?3:n>=.7?2:n>=.35?1:0}
-const today=(shift=0)=>new Date(Date.now()+10800000+shift*86400000).toISOString().slice(0,10)      // Riyadh date
-
-/* ---------- sound and celebration ---------- */
-let ac
-function tone(f,dur=.12,type='sine'){
- if(!S.sound)return
- try{
- ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()
- f.forEach((x,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*dur
- o.type=type;o.frequency.value=x;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur)
- o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)})
- }catch{}
-}
-const sfx={ok:()=>tone([660,880]),no:()=>tone([240,190],.15,'triangle'),win:()=>tone([523,659,784,1047],.14),tap:()=>tone([440],.05),jump:()=>tone([520,700],.06)}
-function confetti(){
- $$('.confetti').forEach(x=>x.remove())
- const box=document.createElement('div');box.className='confetti'
- box.innerHTML=Array.from({length:30},(_,i)=>`<span style="left:${Math.random()*100}%;animation-delay:${Math.random()*.8}s;font-size:${18+Math.random()*20}px">${['⭐','🌟','🪐','✨','🎉'][i%5]}</span>`).join('')
- document.body.appendChild(box);setTimeout(()=>box.remove(),3600)
-}
-function toast(html){
- const t=document.createElement('div');t.className='toast';t.innerHTML=html;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200)
-}
 function save(){write('g5-progress',stats);write('orbit-log',historyLog);write('orbit-bonus',bonus);write('orbit-state',S)}
 /* call after anything that can earn stars: updates the counter, announces new badges and ships */
 let lastStars=0
@@ -102,7 +65,7 @@ function home(){
  filter='all'
  const n=BANK.filter(correct).length,due=dueList().length,miss=mistakes(BANK).filter(q=>!isDue(q)).length,exam=read('orbit-exam',null),[lo,en,a]=rank(),nextRank=ranks.find(r=>r[0]>stars())
  const next=lessons.find(l=>planetStars(l)<3)||lessons[0],i=lessons.indexOf(next),doneToday=S.daily===today()
- page('home',undefined,`<section class="hero"><div><small>${en.toUpperCase()}</small>
+ page('home',undefined,`${subjects('math')}<section class="hero"><div><small>${en.toUpperCase()}</small>
  <h1>${n?'Welcome back!':'Ready for launch?'}</h1>${arab(n?'أكمل مغامرتك واجمع النجوم':'اختر كوكبًا وابدأ مغامرتك')}
  ${nextRank?`<div class="rankbar">${meter(stars()-lo,nextRank[0]-lo)}<small>${nextRank[0]-stars()} ★ to ${nextRank[1]}</small></div>`:''}</div>
  <div class="planet"><i></i><b>× ÷</b></div><span class="myship">${ships[S.ship][0]}</span></section>
@@ -155,13 +118,6 @@ function playJump(){
  clearInterval(timer);jumpTo(J.start);const d=Math.sign(J.end-J.start)
  timer=setInterval(()=>{if(!$('#jump')||J.pos===J.end)return clearInterval(timer);jumpTo(J.pos+d);sfx.jump()},700)
 }
-function speak(t,lang='en-US'){
- if(!window.speechSynthesis)return toast('Voice is not available on this device')
- speechSynthesis.cancel()
- const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,' ').replaceAll('×',lang==='ar-SA'?' في ':' times ').replaceAll('÷',lang==='ar-SA'?' على ':' divided by ').replaceAll('≈',' is about ').replaceAll('→',' then ').replace(/[✓“”]/g,'').replace(/\.{3,}/g,' blank ').replaceAll('²',' squared ').replaceAll('³',' cubed '))
- u.lang=lang;u.rate=.85;speechSynthesis.speak(u)
-}
-
 /* ---------- new questions ---------- */
 const things=[['pen','🖊️'],['juice box','🧃'],['sticker pack','✨'],['notebook','📓'],['cookie','🍪'],['toy car','🚗']]
 function extra(l,shop=false){
@@ -193,7 +149,9 @@ let deadline,left,startCombo=0
 /* not answered yet first, then the wrong ones, then the rest: ten at a time */
 const nextTen=qs=>{const f=t=>shuffle(qs.filter(t));return [...f(q=>!stats[q.id]),...f(q=>stats[q.id]?.last===false),...f(correct)].slice(0,10)}
 function begin(){if(place.name!=='round'){place={name:'round'};try{history.pushState(place,'')}catch{}}show()}
-function start(m,unit){
+function start(m,unit,sure){
+ const draft=read('orbit-exam',null)
+ if(['Exam','Mini exam'].includes(m)&&!sure&&draft?.j?.some(x=>x!=null))return askDraft(m)
  mode=m;turn=streak=0;results=[]
  let qs=pool()
  list=nextTen(qs)
@@ -213,6 +171,12 @@ function start(m,unit){
  if(!list.length){home();return toast('No mistakes to fix 🌟<br><span dir="rtl">لا توجد أخطاء للمراجعة</span>')}
  if(isExam())saveExam()
  begin()
+}
+/* a saved exam is replaced only after a separate, clear yes */
+function askDraft(m){
+ const d=read('orbit-exam',null),n=d.j.filter(x=>x!=null).length
+ examMenu();$('#draft').innerHTML=`<div class="tip"><b>You have a saved exam: ${n} / ${d.ids.length} answered.</b>${arab('لديك اختبار محفوظ. بدء اختبار جديد يحذفه.')}<div class="row">${btn('📝 Continue it','resumeExam()','primary')}${btn('Delete it and start new',`start('${m}',0,true)`)}${btn('Cancel · إلغاء','examMenu()')}</div></div>`
+ $('#draft').scrollIntoView({block:'center'})
 }
 function retry(){list=results.filter(r=>r&&!r.ok).map(r=>r.q);results=[];turn=streak=0;mode='Retry';begin()}
 let order=[],picked=[]
@@ -302,12 +266,12 @@ function move(d){
  if(turn+d<0)return
  if(turn+d<list.length){turn+=d;saveExam();return show()}
  const empty=list.map((_,i)=>i).filter(i=>!results[i])
- if(empty.length&&!$('#sure')){$('#feedback').innerHTML=`<div class="tip" id="sure"><b>${empty.length} not answered yet.</b>${arab('لم تجب عن كل الأسئلة بعد.')}<div class="row">${btn('Go to question '+(empty[0]+1),`turn=${empty[0]};show()`)}${btn('Finish anyway','finish()')}</div></div>`;return $('#feedback').scrollIntoView({block:'nearest'})}
+ if(empty.length){if(!$('#sure'))$('#feedback').innerHTML=`<div class="tip" id="sure"><b>${empty.length} not answered yet.</b>${arab('لم تجب عن كل الأسئلة بعد.')}<div class="row">${btn('Go to question '+(empty[0]+1),`turn=${empty[0]};show()`)}${btn('Finish anyway','finish()')}</div></div>`;return $('#feedback').scrollIntoView({block:'nearest'})}
  finish()
 }
 function examMenu(){
  page('examMenu',undefined,`<h2>Mock exam · اختبار تجريبي</h2>${arab('أجب بهدوء. يمكنك الرجوع وتغيير الإجابة، ويُحفظ الاختبار تلقائيًا. تظهر الحلول بعد الإنهاء.')}
- ${read('orbit-exam',null)?btn('📝 Continue my exam · متابعة','resumeExam()','wide warn'):''}
+ ${read('orbit-exam',null)?btn('📝 Continue my exam · متابعة','resumeExam()','wide warn'):''}<div id="draft"></div>
  <section class="card"><label>Topic · الوحدة<select onchange="filter=this.value;examMenu()"><option value="all">All topics</option>${units.map((u,i)=>`<option value="${i+3}">Topic ${i+3} · ${u}</option>`).join('')}</select></label>
  ${btn('⚡ Mini exam · 10 questions',"start('Mini exam')",'primary wide')}${btn(`📚 Full exam · ${pool().length} questions`,"start('Exam')",'wide')}</section>`)
  if(!['all','3','4','5','6'].includes(filter)){filter='all';return examMenu()}

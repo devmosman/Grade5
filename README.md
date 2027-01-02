@@ -1,4 +1,16 @@
-# Math Orbit • Grade 5
+# Grade 5 Orbit
+
+Two subjects: **Math Orbit** (`index.html`) and **Science Orbit** (`science.html`). English is next, see [the plan](docs/plan.md).
+
+## Science
+
+- **7 interactive lessons** (46 short screens: tap, sort, order, label) that follow the school lessons for Topics 2–4.
+- **6 simulators**: dissolving, separating, change detective, mass balance, sky control room, water cycle machine. Predict, test missions, then read what was learned.
+- **100 questions of the school's final practice sheet**, with its answers, plus 32 workbook-style questions. False statements must be corrected. Essays are never scored by the app: the child compares with the model answer and ticks a checklist.
+- Exam in sheet order, saved after every change; spaced review; one-minute games; worksheets; Arabic parents page.
+- Progress is stored under `orbit-science`, apart from math.
+
+## Math
 
 First-term math revision PWA (Topics 3–6), sister app of [Grad1](https://github.com/devmosman/Grad1). Plain HTML, CSS and JavaScript: no build, account or external scripts.
 
@@ -18,10 +30,12 @@ First-term math revision PWA (Topics 3–6), sister app of [Grad1](https://githu
 ```
 python -m http.server 8012      # then open http://localhost:8012/
 node check.cjs                  # content: every sum in every solution, 7,200 generated questions
-python test.py                  # browser: needs playwright and chromium
+node check-science.cjs          # science content; add the two sheet texts to compare with the school PDFs
+python test.py                  # math in the browser: needs playwright and chromium
+python test-science.py          # science in the browser
 ```
 
 ## Files
-`data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `extras.js` review, duel, certificates, worksheets · `sw.js` offline cache
+`core.js` shared storage, sound, voice, review calendar · `sci-*.js` science questions, lessons, simulators, screens · `data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `extras.js` review, duel, certificates, worksheets · `sw.js` offline cache
 
 Bump `CACHE` in `sw.js` on every release. Keep question ids and the storage keys `g5-progress`, `orbit-log`, `orbit-bonus` and `orbit-state` stable. Publish with GitHub Pages from `main` / root.
