@@ -40,11 +40,11 @@ function confetti(){
 function toast(html){
  const t=document.createElement('div');t.className='toast';t.innerHTML=html;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200)
 }
-function speak(t,lang='en-US'){
+function speak(t,lang='en-US',rate=.85){
  if(!window.speechSynthesis)return toast('Voice is not available on this device')
  speechSynthesis.cancel()
  const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,' ').replaceAll('×',lang==='ar-SA'?' في ':' times ').replaceAll('÷',lang==='ar-SA'?' على ':' divided by ').replaceAll('≈',' is about ').replaceAll('→',' then ').replace(/[✓“”]/g,'').replace(/\.{3,}/g,' blank ').replaceAll('²',' squared ').replaceAll('³',' cubed '))
- u.lang=lang;u.rate=.85;speechSynthesis.speak(u)
+ u.lang=lang;u.rate=rate;speechSynthesis.speak(u)
 }
 
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -63,4 +63,4 @@ function oldMistakes(){for(const s of Object.values(stats))if(s&&s.last===false&
 /* a page restored from the back/forward cache may hold old progress */
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 /* ---------- subject switch ---------- */
-const subjects=now=>`<div class="subjects" role="group" aria-label="Subject">${[['math','➗','Math','رياضيات','./index.html'],['science','🔬','Science','علوم','./science.html']].map(([id,i,en,a,url])=>`<a href="${url}" class="${id===now?'on':''}" ${id===now?'aria-current="page"':''}><i>${i}</i><b>${en}</b><small dir="rtl">${a}</small></a>`).join('')}</div>`
+const subjects=now=>`<div class="subjects" role="group" aria-label="Subject">${[['math','➗','Math','رياضيات','./index.html'],['science','🔬','Science','علوم','./science.html'],['english','🔤','English','إنجليزي','./english.html']].map(([id,i,en,a,url])=>`<a href="${url}" class="${id===now?'on':''}" ${id===now?'aria-current="page"':''}><i>${i}</i><b>${en}</b><small dir="rtl">${a}</small></a>`).join('')}</div>`

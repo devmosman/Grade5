@@ -1,6 +1,15 @@
 # Grade 5 Orbit
 
-Two subjects: **Math Orbit** (`index.html`) and **Science Orbit** (`science.html`). English is next, see [the plan](docs/plan.md).
+Three subjects: **Math Orbit** (`index.html`), **Science Orbit** (`science.html`) and **English Orbit** (`english.html`). See [the plan](docs/plan.md).
+
+## English
+
+- **172 school questions** with the school's answers: the final practice sheet (149) and The Stormy Campout (23).
+- **8 interactive lessons** (52 short screens): reading, prefixes, words, spelling, verbs, agreement, paragraphs.
+- **Story reader**: read aloud at two speeds; after each answer the sentence that proves it lights up.
+- Missing letters are tapped into place; paragraphs are built sentence by sentence.
+- **6 games**: proof detective, word pairs and four one-minute games. Exam, review, worksheets and parents page as in science.
+- The revision sheets without an answer key are not included yet. Progress is stored under `orbit-english`.
 
 ## Science
 
@@ -33,9 +42,11 @@ node check.cjs                  # content: every sum in every solution, 7,200 ge
 node check-science.cjs          # science content; add the two sheet texts to compare with the school PDFs
 python test.py                  # math in the browser: needs playwright and chromium
 python test-science.py          # science in the browser
+node check-english.cjs          # English content; add the two sheet texts to compare with the school PDFs
+python test-english.py          # English in the browser
 ```
 
 ## Files
-`core.js` shared storage, sound, voice, review calendar · `sci-*.js` science questions, lessons, simulators, screens · `data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `extras.js` review, duel, certificates, worksheets · `sw.js` offline cache
+`core.js` shared storage, sound, voice, review calendar · `study.js` the screens of science and English · `sci-*.js` science questions, lessons, simulators, settings · `eng-*.js` English sheet, explanations, lessons, stories and games · `data.js` school questions · `lessons.js` English rules · `math.js` Arabic rules, worked steps, pictures, wrong-answer tips · `app.js` screens, rounds, games, rewards · `extras.js` review, duel, certificates, worksheets · `sw.js` offline cache
 
 Bump `CACHE` in `sw.js` on every release. Keep question ids and the storage keys `g5-progress`, `orbit-log`, `orbit-bonus` and `orbit-state` stable. Publish with GitHub Pages from `main` / root.

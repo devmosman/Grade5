@@ -26,6 +26,10 @@
   {
    "name": "Science",
    "url": "./science.html"
+  },
+  {
+   "name": "English",
+   "url": "./english.html"
   }
  ]
 }
